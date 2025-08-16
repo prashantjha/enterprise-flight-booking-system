@@ -61,6 +61,7 @@ public class Booking {
     CONFIRMED,
     CANCELLED,
     EXPIRED,
-    FAILED
+    PAYMENT_PENDING,
+    PAYMENT_FAILED
   }
 }
