@@ -8,8 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class BookingApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(BookingApplication.class, args);
-	}
-
+  public static void main(String[] args) {
+    SpringApplication.run(BookingApplication.class, args);
+  }
 }

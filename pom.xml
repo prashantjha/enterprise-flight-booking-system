@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<spotless.version>2.43.0</spotless.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -121,6 +122,98 @@
 						</path>
 					</annotationProcessorPaths>
 				</configuration>
+			</plugin>
+
+			<!-- Spotless Plugin for Code Formatting -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>${spotless.version}</version>
+				<configuration>
+					<java>
+						<!-- Java source formatting -->
+						<includes>
+							<include>src/main/java/**/*.java</include>
+							<include>src/test/java/**/*.java</include>
+						</includes>
+						<excludes>
+							<exclude>src/main/java/**/generated/**</exclude>
+						</excludes>
+
+						<!-- Google Java Format -->
+						<googleJavaFormat>
+							<version>1.19.2</version>
+							<style>GOOGLE</style>
+							<reflowLongStrings>true</reflowLongStrings>
+						</googleJavaFormat>
+
+						<!-- Remove unused imports -->
+						<removeUnusedImports />
+
+						<!-- Format imports -->
+						<importOrder>
+							<order>java|javax,org,com,com.diffplug,,\#com.diffplug,\#</order>
+						</importOrder>
+
+						<!-- Ensure file ends with newline -->
+						<endWithNewline />
+
+						<!-- Remove trailing whitespace -->
+						<trimTrailingWhitespace />
+					</java>
+
+					<!-- Format XML files (including pom.xml) -->
+					<formats>
+						<format>
+							<includes>
+								<include>*.xml</include>
+								<include>src/**/*.xml</include>
+							</includes>
+							<!-- Simple XML formatting without eclipseXml -->
+							<endWithNewline />
+							<trimTrailingWhitespace />
+							<indent>
+								<tabs>true</tabs>
+								<spacesPerTab>4</spacesPerTab>
+							</indent>
+						</format>
+
+						<!-- Format properties files -->
+						<format>
+							<includes>
+								<include>src/**/*.properties</include>
+							</includes>
+							<endWithNewline />
+							<trimTrailingWhitespace />
+						</format>
+
+						<!-- Format SQL files -->
+						<format>
+							<includes>
+								<include>database/**/*.sql</include>
+								<include>src/**/*.sql</include>
+							</includes>
+							<endWithNewline />
+							<trimTrailingWhitespace />
+						</format>
+
+						<!-- Format Markdown files -->
+						<format>
+							<includes>
+								<include>**/*.md</include>
+							</includes>
+							<endWithNewline />
+							<trimTrailingWhitespace />
+						</format>
+					</formats>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
