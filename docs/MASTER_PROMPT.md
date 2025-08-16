@@ -95,34 +95,3 @@ The system should handle real-world enterprise scenarios including:
 
 Focus on production-ready code quality, proper architectural patterns, and enterprise-grade reliability. The system should be deployable in a real airline booking environment with proper monitoring, logging, and error handling.
 ```
-
-### **Concise Version for Quick Generation:**
-
-```
-Create an enterprise Flight Booking Service with Spring Boot 3.x featuring:
-
-**Tech Stack**: Java 17, MySQL, Redis, Maven, Lombok, OpenAPI/Swagger
-**Design Patterns**: Strategy (pricing), Decorator (addons), Repository, Service layers
-**Core Features**: 
-- Redis distributed locking to prevent overbooking
-- Multi-hop flights with connecting segments
-- Auto seat assignment with manual override
-- 10-minute booking expiration with cleanup
-- Dynamic pricing based on demand and seat class
-
-**Indian Aviation Context**: 
-- Airports: DEL, BOM, BLR, CCU, MAA, HYD
-- Airlines: Air India, IndiGo, Vistara, SpiceJet
-- Realistic pricing: ₹4,500-12,500 per route
-- Complete database with sample flight schedules
-
-**Requirements**:
-- Professional JavaDoc documentation
-- Complete REST APIs with Swagger UI
-- Database setup scripts with sample data
-- Redis atomic operations for concurrency
-- Transaction management with rollback
-- Comprehensive README with examples
-
-Deliver production-ready code with proper error handling, logging, and monitoring capabilities.
-```
