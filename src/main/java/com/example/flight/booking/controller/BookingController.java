@@ -33,16 +33,16 @@ public class BookingController {
      * Creates a new flight booking based on the provided booking request.
      *
      * This endpoint initiates the booking process by:
-     * - Validating the flight search result
+     * - Validating the flight details provided in the request
      * - Locking seats using Redis distributed locks
      * - Handling seat selection or auto-assignment
      * - Applying selected addons using decorator pattern
      * - Setting up 10-minute booking expiration timer
      *
-     * @param request The booking request containing flight details, passenger info,
+     * @param request The booking request containing complete flight details, passenger info,
      *                seat preferences, and payment information
      * @return ResponseEntity containing the booking response with PNR, UUID, and booking details
-     * @throws RuntimeException if flight search result is not found, seats cannot be locked,
+     * @throws RuntimeException if flight details are invalid, seats cannot be locked,
      *                         or booking creation fails
      *
      * @apiNote The booking will expire in 10 minutes if not confirmed via payment
@@ -50,7 +50,8 @@ public class BookingController {
      */
     @PostMapping
     public ResponseEntity<BookingDTO.BookingResponse> createBooking(@Valid @RequestBody BookingDTO.BookingRequest request) {
-        log.info("Creating booking for flight search UUID: {}", request.getFlightSearchUuid());
+        log.info("Creating booking for flight {} from {} to {}",
+                 request.getFlightNumber(), request.getSource(), request.getDestination());
 
         try {
             // Delegate booking creation to service layer
@@ -58,8 +59,8 @@ public class BookingController {
             log.info("Successfully created booking with PNR: {}", response.getPnr());
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
-            log.error("Booking creation failed for search UUID {}: {}",
-                     request.getFlightSearchUuid(), e.getMessage());
+            log.error("Booking creation failed for flight {}: {}",
+                     request.getFlightNumber(), e.getMessage());
             return ResponseEntity.badRequest().build();
         }
     }

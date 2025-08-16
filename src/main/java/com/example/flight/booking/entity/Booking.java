@@ -45,6 +45,9 @@ public class Booking {
     private LocalDateTime confirmedAt;
 
     @Column
+    private LocalDateTime cancelledAt;
+
+    @Column
     private LocalDateTime expiresAt;
 
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

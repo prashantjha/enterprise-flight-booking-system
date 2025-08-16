@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
@@ -25,4 +26,12 @@ public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
                                              @Param("destination") String destination,
                                              @Param("departureTime") LocalDateTime departureTime,
                                              @Param("seats") Integer seats);
+
+    @Query("SELECT s FROM Schedule s JOIN s.flight f WHERE f.flightNumber = :flightNumber " +
+           "AND s.source = :source AND s.destination = :destination " +
+           "AND s.departureTime = :departureTime")
+    Optional<Schedule> findByFlightNumberAndRouteAndTime(@Param("flightNumber") String flightNumber,
+                                                        @Param("source") String source,
+                                                        @Param("destination") String destination,
+                                                        @Param("departureTime") LocalDateTime departureTime);
 }

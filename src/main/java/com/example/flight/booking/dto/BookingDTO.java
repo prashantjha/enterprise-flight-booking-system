@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,12 +14,57 @@ public class BookingDTO {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class BookingRequest {
-        private UUID flightSearchUuid;
+        // Flight Information (replacing flightSearchUuid)
+        private String flightNumber;
+        private String airline;
+        private String source;
+        private String destination;
+        private LocalDateTime departureTime;
+        private LocalDateTime arrivalTime;
+        private String seatClass;
+        private Double basePrice;
+        private Integer numberOfSeats;
+        private List<FlightLeg> flightLegs; // For multi-hop flights
+
+        // Passenger Information
         private String userId;
+        private List<PassengerInfo> passengers;
+
+        // Seat Selection
         private List<Long> selectedSeatIds; // Optional
+
+        // Add-ons
         private List<AddonRequest> addons; // Optional
+
+        // Payment Information
         private PaymentMethod paymentMethod;
         private PaymentAttributes paymentAttributes;
+
+        @Data
+        @NoArgsConstructor
+        @AllArgsConstructor
+        public static class FlightLeg {
+            private String flightNumber;
+            private String airline;
+            private String source;
+            private String destination;
+            private LocalDateTime departureTime;
+            private LocalDateTime arrivalTime;
+            private Integer availableSeats;
+        }
+
+        @Data
+        @NoArgsConstructor
+        @AllArgsConstructor
+        public static class PassengerInfo {
+            private String firstName;
+            private String lastName;
+            private String email;
+            private String phone;
+            private String dateOfBirth; // YYYY-MM-DD format
+            private String gender;
+            private String passportNumber; // Optional for international flights
+        }
 
         @Data
         @NoArgsConstructor
@@ -26,6 +72,7 @@ public class BookingDTO {
         public static class AddonRequest {
             private String addonType;
             private String description;
+            private Double price;
         }
 
         @Data

@@ -1,10 +1,5 @@
-# Flight Booking Service - Complete Documentation
 
-## 🎯 Master Prompt for Generating Similar Enterprise Systems
-
-If you want to recreate this Flight Booking Service or generate a similar enterprise-grade system, use this comprehensive prompt:
-
-### **Principal Engineer Level Prompt:**
+### **Prompt:**
 
 ```
 As a Principal Engineer, design and implement a Flight Booking Service with the following requirements:
@@ -131,71 +126,3 @@ Create an enterprise Flight Booking Service with Spring Boot 3.x featuring:
 
 Deliver production-ready code with proper error handling, logging, and monitoring capabilities.
 ```
-
-## 🏗 Key Success Factors
-
-### **What Made This Implementation Successful:**
-
-1. **Specific Technical Requirements**
-   - Exact technology versions (Spring Boot 3.5.4, Java 17)
-   - Clear database choice (MySQL) with ORM (JPA/Hibernate)
-   - Specific caching solution (Redis with Redisson)
-
-2. **Design Pattern Clarity**
-   - Explicitly requested Strategy and Decorator patterns
-   - Clear use cases for each pattern
-   - Integration points between patterns
-
-3. **Real-World Context**
-   - Indian aviation industry specifics
-   - Realistic airports, airlines, and pricing
-   - Actual flight routes and schedules
-
-4. **Enterprise-Grade Features**
-   - Concurrency control with Redis
-   - Distributed locking mechanisms
-   - Automatic cleanup and expiration
-   - Professional documentation standards
-
-5. **Complete Ecosystem**
-   - Database schema and sample data
-   - API documentation with Swagger
-   - Configuration for multiple environments
-   - Setup automation scripts
-
-6. **Quality Standards**
-   - JavaDoc documentation requirements
-   - Error handling specifications
-   - Transaction management needs
-   - Logging and monitoring expectations
-
-## 🎨 Prompt Variations for Different Scenarios
-
-### **For E-commerce Platform:**
-```
-Create an enterprise E-commerce Platform with Spring Boot featuring Redis distributed inventory management, multi-warehouse support, dynamic pricing strategies, and order processing pipelines. Include Indian market context with realistic product catalogs and pricing.
-```
-
-### **For Hotel Booking System:**
-```
-Design a Hotel Booking Service with room inventory management, Redis-based overbooking prevention, multi-property support, dynamic rate calculation, and seasonal pricing strategies. Use Indian hotel chains and realistic pricing models.
-```
-
-### **For Event Ticketing Platform:**
-```
-Build an Event Ticketing System with seat selection, Redis-based concurrent booking prevention, tier-based pricing, addon services (parking, merchandise), and automatic ticket expiration. Include Indian venues and event types.
-```
-
-## 🚀 Replication Instructions
-
-To generate a similar system:
-
-1. **Use the Master Prompt** with your specific domain requirements
-2. **Specify Technology Stack** exactly (versions, frameworks, databases)
-3. **Define Design Patterns** and their specific use cases
-4. **Include Real-World Context** (geographic, industry-specific data)
-5. **Request Complete Documentation** (JavaDoc, README, setup guides)
-6. **Specify Quality Standards** (error handling, logging, testing)
-7. **Ask for Automation** (setup scripts, configuration files)
-
-The key is providing **comprehensive requirements** rather than vague descriptions, leading to production-ready, enterprise-grade implementations.
