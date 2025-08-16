@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.flight.booking.dto.BookingDTO;
+import com.example.flight.booking.dto.PaymentDTO;
 import com.example.flight.booking.entity.*;
 import com.example.flight.booking.repository.*;
 import com.example.flight.booking.service.addon.BaseBooking;
@@ -53,6 +54,10 @@ public class BookingService {
   @Autowired private SeatAllocationService seatAllocationService;
 
   @Autowired private AddonService addonService;
+
+  @Autowired private PaymentService paymentService;
+
+  @Autowired private PaymentRepository paymentRepository;
 
   /**
    * Creates a new flight booking with distributed locking and seat allocation.
@@ -388,5 +393,223 @@ public class BookingService {
 
     log.info("Booking {} cancelled successfully", booking.getPnr());
     return true;
+  }
+
+  /**
+   * Processes payment for a booking using the Strategy Pattern.
+   *
+   * This method creates a payment request, processes it through the selected gateway,
+   * and updates the booking status based on payment result.
+   *
+   * @param booking The booking entity to process payment for
+   * @param request The original booking request with payment details
+   * @return PaymentResponse with transaction details
+   */
+  @Transactional
+  public PaymentDTO.PaymentResponse processBookingPayment(Booking booking, BookingDTO.BookingRequest request) {
+    log.info("Processing payment for booking: {}", booking.getPnr());
+
+    try {
+      // Create payment request
+      PaymentDTO.PaymentRequest paymentRequest = createPaymentRequest(booking, request);
+
+      // Process payment through strategy pattern
+      PaymentDTO.PaymentResponse paymentResponse = paymentService.processPayment(paymentRequest);
+
+      // Create payment entity for audit trail
+      Payment payment = createPaymentEntity(booking, paymentRequest, paymentResponse);
+      paymentRepository.save(payment);
+
+      // Update booking status based on payment result
+      updateBookingStatusBasedOnPayment(booking, paymentResponse);
+
+      log.info("Payment processed successfully for booking: {} with transaction: {}",
+               booking.getPnr(), paymentResponse.getTransactionId());
+
+      return paymentResponse;
+
+    } catch (Exception e) {
+      log.error("Payment processing failed for booking: {}: {}", booking.getPnr(), e.getMessage(), e);
+
+      // Update booking status to failed
+      booking.setStatus(Booking.BookingStatus.PAYMENT_FAILED);
+      bookingRepository.save(booking);
+
+      throw new RuntimeException("Payment processing failed: " + e.getMessage(), e);
+    }
+  }
+
+  /**
+   * Processes refund for a cancelled booking.
+   */
+  @Transactional
+  public PaymentDTO.PaymentResponse processBookingRefund(UUID bookingUuid, String refundReason) {
+    log.info("Processing refund for booking: {}", bookingUuid);
+
+    Booking booking = bookingRepository.findByBookingUuid(bookingUuid)
+        .orElseThrow(() -> new RuntimeException("Booking not found"));
+
+    // Find successful payment for this booking
+    List<Payment> payments = paymentRepository.findByBookingId(booking.getId());
+    Payment successfulPayment = payments.stream()
+        .filter(p -> p.getStatus() == Payment.PaymentStatus.SUCCESS)
+        .findFirst()
+        .orElseThrow(() -> new RuntimeException("No successful payment found for refund"));
+
+    // Create refund request
+    PaymentDTO.RefundRequest refundRequest = new PaymentDTO.RefundRequest();
+    refundRequest.setOriginalTransactionId(successfulPayment.getTransactionId());
+    refundRequest.setOrderId(successfulPayment.getOrderId());
+    refundRequest.setRefundAmount(successfulPayment.getAmount());
+    refundRequest.setReason(refundReason);
+
+    // Process refund through original gateway
+    PaymentDTO.PaymentResponse refundResponse = paymentService.processRefund(
+        refundRequest, successfulPayment.getGatewayName());
+
+    // Create refund payment entity
+    Payment refundPayment = new Payment();
+    refundPayment.setTransactionId(refundResponse.getTransactionId());
+    refundPayment.setGatewayTransactionId(refundResponse.getGatewayTransactionId());
+    refundPayment.setOrderId(refundResponse.getOrderId());
+    refundPayment.setBooking(booking);
+    refundPayment.setAmount(-refundRequest.getRefundAmount()); // Negative amount for refund
+    refundPayment.setStatus(Payment.PaymentStatus.REFUNDED);
+    refundPayment.setGatewayName(refundResponse.getGatewayName());
+    paymentRepository.save(refundPayment);
+
+    // Update booking status
+    booking.setStatus(Booking.BookingStatus.CANCELLED);
+    booking.setCancelledAt(LocalDateTime.now());
+    bookingRepository.save(booking);
+
+    log.info("Refund processed successfully for booking: {}", booking.getPnr());
+    return refundResponse;
+  }
+
+  /**
+   * Creates a payment request from booking details.
+   */
+  private PaymentDTO.PaymentRequest createPaymentRequest(Booking booking, BookingDTO.BookingRequest request) {
+    PaymentDTO.PaymentRequest paymentRequest = new PaymentDTO.PaymentRequest();
+    paymentRequest.setOrderId(booking.getPnr());
+    paymentRequest.setAmount(booking.getTotalPrice());
+    paymentRequest.setCurrency("INR");
+
+    // Convert payment method
+    paymentRequest.setPaymentMethod(convertToPaymentDTOMethod(request.getPaymentMethod()));
+
+    // Set customer info from passengers
+    if (request.getPassengers() != null && !request.getPassengers().isEmpty()) {
+      BookingDTO.BookingRequest.PassengerInfo primaryPassenger = request.getPassengers().get(0);
+      PaymentDTO.PaymentRequest.CustomerInfo customerInfo = new PaymentDTO.PaymentRequest.CustomerInfo();
+      customerInfo.setCustomerId(request.getUserId());
+      customerInfo.setName(primaryPassenger.getFirstName() + " " + primaryPassenger.getLastName());
+      customerInfo.setEmail(primaryPassenger.getEmail());
+      customerInfo.setPhone(primaryPassenger.getPhone());
+      paymentRequest.setCustomerInfo(customerInfo);
+    }
+
+    // Set payment details from request
+    if (request.getPaymentAttributes() != null) {
+      PaymentDTO.PaymentRequest.PaymentDetails paymentDetails = new PaymentDTO.PaymentRequest.PaymentDetails();
+      paymentDetails.setCardNumber(request.getPaymentAttributes().getCardNumber());
+      paymentDetails.setExpiryMonth(request.getPaymentAttributes().getExpiryMonth());
+      paymentDetails.setExpiryYear(request.getPaymentAttributes().getExpiryYear());
+      paymentDetails.setCvv(request.getPaymentAttributes().getCvv());
+      paymentDetails.setCardHolderName(request.getPaymentAttributes().getCardHolderName());
+      paymentRequest.setPaymentDetails(paymentDetails);
+    }
+
+    return paymentRequest;
+  }
+
+  /**
+   * Creates a payment entity for audit trail.
+   */
+  private Payment createPaymentEntity(Booking booking, PaymentDTO.PaymentRequest request,
+                                     PaymentDTO.PaymentResponse response) {
+    Payment payment = new Payment();
+    payment.setTransactionId(response.getTransactionId());
+    payment.setGatewayTransactionId(response.getGatewayTransactionId());
+    payment.setOrderId(response.getOrderId());
+    payment.setBooking(booking);
+    payment.setAmount(response.getAmount());
+    payment.setCurrency(response.getCurrency());
+    payment.setPaymentMethod(convertToPaymentEntityMethod(request.getPaymentMethod()));
+    payment.setStatus(convertToPaymentEntityStatus(response.getStatus()));
+    payment.setGatewayName(response.getGatewayName());
+    payment.setFailureReason(response.getFailureReason());
+    payment.setPaymentUrl(response.getPaymentUrl());
+
+    if (request.getCustomerInfo() != null) {
+      payment.setCustomerEmail(request.getCustomerInfo().getEmail());
+      payment.setCustomerPhone(request.getCustomerInfo().getPhone());
+    }
+
+    return payment;
+  }
+
+  /**
+   * Updates booking status based on payment response.
+   */
+  private void updateBookingStatusBasedOnPayment(Booking booking, PaymentDTO.PaymentResponse response) {
+    switch (response.getStatus()) {
+      case SUCCESS:
+        booking.setStatus(Booking.BookingStatus.CONFIRMED);
+        booking.setConfirmedAt(LocalDateTime.now());
+        break;
+      case PENDING:
+        booking.setStatus(Booking.BookingStatus.PAYMENT_PENDING);
+        break;
+      case FAILED:
+        booking.setStatus(Booking.BookingStatus.PAYMENT_FAILED);
+        break;
+      default:
+        booking.setStatus(Booking.BookingStatus.PAYMENT_PENDING);
+    }
+    bookingRepository.save(booking);
+  }
+
+  /**
+   * Converts BookingDTO payment method to PaymentDTO method.
+   */
+  private PaymentDTO.PaymentMethod convertToPaymentDTOMethod(BookingDTO.BookingRequest.PaymentMethod method) {
+    return switch (method) {
+      case CREDIT_CARD -> PaymentDTO.PaymentMethod.CREDIT_CARD;
+      case DEBIT_CARD -> PaymentDTO.PaymentMethod.DEBIT_CARD;
+      case NET_BANKING -> PaymentDTO.PaymentMethod.NET_BANKING;
+      case UPI -> PaymentDTO.PaymentMethod.UPI;
+      case WALLET -> PaymentDTO.PaymentMethod.WALLET;
+    };
+  }
+
+  /**
+   * Converts PaymentDTO method to Payment entity method.
+   */
+  private Payment.PaymentMethod convertToPaymentEntityMethod(PaymentDTO.PaymentMethod method) {
+    return switch (method) {
+      case CREDIT_CARD -> Payment.PaymentMethod.CREDIT_CARD;
+      case DEBIT_CARD -> Payment.PaymentMethod.DEBIT_CARD;
+      case NET_BANKING -> Payment.PaymentMethod.NET_BANKING;
+      case UPI -> Payment.PaymentMethod.UPI;
+      case WALLET -> Payment.PaymentMethod.WALLET;
+      case EMI -> Payment.PaymentMethod.EMI;
+    };
+  }
+
+  /**
+   * Converts PaymentDTO status to Payment entity status.
+   */
+  private Payment.PaymentStatus convertToPaymentEntityStatus(PaymentDTO.PaymentStatus status) {
+    return switch (status) {
+      case PENDING -> Payment.PaymentStatus.PENDING;
+      case PROCESSING -> Payment.PaymentStatus.PROCESSING;
+      case SUCCESS -> Payment.PaymentStatus.SUCCESS;
+      case FAILED -> Payment.PaymentStatus.FAILED;
+      case CANCELLED -> Payment.PaymentStatus.CANCELLED;
+      case REFUNDED -> Payment.PaymentStatus.REFUNDED;
+      case PARTIAL_REFUND -> Payment.PaymentStatus.PARTIAL_REFUND;
+    };
   }
 }
